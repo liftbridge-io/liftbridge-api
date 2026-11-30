@@ -1,4 +1,4 @@
-module github.com/liftbridge-io/liftbridge-api/v2
+module github.com/liftbridge-io/liftbridge-api/v3
 
 go 1.25.3
 
