@@ -55,3 +55,7 @@ ignored, and `PublishToSubject` returns `Unimplemented`.
 
 In Go, the v2 and v3 packages can't be linked into the same program (they
 register the same protobuf file): move a program to v3 as a whole.
+
+The generated Python code in `py/` needs `protobuf` 7.35.1 or later (it checks
+the runtime version at import). The v2 Python code used APIs that protobuf
+removed in 5.x.
