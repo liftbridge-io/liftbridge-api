@@ -11,109 +11,51 @@ This project is maintained by [Basekick Labs](https://github.com/Basekick-Labs),
 ## Installation
 
 ```go
-go get github.com/liftbridge-io/liftbridge-api/v2@latest
+go get github.com/liftbridge-io/liftbridge-api/v3@master
 ```
-
-### Dependencies (v2.0.0+)
-
-Starting with v2.0.0, this package uses the official Google protobuf and gRPC libraries:
 
 ```go
-import proto "github.com/liftbridge-io/liftbridge-api/v2/go"
-
-require (
-    github.com/liftbridge-io/liftbridge-api/v2 v2.0.0
-    google.golang.org/grpc v1.69.2
-    google.golang.org/protobuf v1.36.1
-)
+import proto "github.com/liftbridge-io/liftbridge-api/v3/go"
 ```
 
-**Note:** v2.0.0 migrated from the deprecated `gogo/protobuf` to `google.golang.org/protobuf`. This is a breaking change - see the [release notes](https://github.com/liftbridge-io/liftbridge-api/releases/tag/v2.0.0) for migration details.
+v3 isn't tagged yet; it will be with the next Liftbridge release. v2 lives on
+the [`release-v2`](https://github.com/liftbridge-io/liftbridge-api/tree/release-v2)
+branch.
 
 ## gRPC API
 
-The client-facing gRPC API is defined in [api.proto](api.proto).
+The client-facing gRPC API is defined in [api.proto](api.proto). Clients talk
+to Liftbridge over gRPC only: Liftbridge runs NATS internally on every node
+and doesn't expose it.
 
-## Direct NATS API
+## v3
 
-It is also possible for a client to publish messages to Liftbridge via NATS
-directly. Liftbridge accepts plain NATS messages, allowing it to make existing
-subjects durable without any publisher changes. However, these messages will
-not have some features such as acks.
+v3 removes what only made sense when clients shared a NATS cluster with
+Liftbridge. Streams are identified by name alone.
 
-In order to opt into Liftbridge-specific features, the message must be prefixed
-with the following header and be encoded as a `Message` (defined in
-[api.proto](api.proto)).
+- `CreateStreamRequest`: `subject` and `group` removed.
+- `PublishRequest`: `ackInbox` removed (acks come back on the RPC).
+- `PublishToSubject` removed.
+- `Message`: `subject`, `replySubject`, `ackInbox`, `correlationId` and
+  `ackPolicy` removed (they only existed because `Message` was also the
+  publish format over NATS).
+- `Ack`: `partitionSubject`, `msgSubject` and `ackInbox` removed; `partition`
+  added.
+- `StreamMetadata`: `subject` removed.
 
-### Liftbridge Envelope Header
+Removed field numbers are reserved.
 
-All Liftbridge messages and RPCs sent over NATS are prefixed with an envelope
-header. This includes client-facing messages, such as publishes and acks, as
-well as internal RPCs like replication.
+### Compatibility
 
-```
-0               8               16              24              32
-├───────────────┴───────────────┴───────────────┴───────────────┤
-│                          Magic Number                         │
-├───────────────┬───────────────┬───────────────┬───────────────┤
-│    Version    │   HeaderLen   │     Flags     │    MsgType    │
-├───────────────┴───────────────┴───────────────┴───────────────┤
-│                       CRC-32C (optional)                      │
-└───────────────────────────────────────────────────────────────┘
-```
+The protobuf package is still `proto`, so the gRPC service path is unchanged:
+clients built on v2, in any language, keep working against a v3 server for
+everything that still exists (streams by name, publishing, subscribing,
+consumer groups, cursors). Fields a v2 client sends that v3 removed are
+ignored, and `PublishToSubject` returns `Unimplemented`.
 
-#### Magic number [4 bytes]
+In Go, the v2 and v3 packages can't be linked into the same program (they
+register the same protobuf file): move a program to v3 as a whole.
 
-The Liftbridge magic number is `B9 0E 43 B4`. This was chosen by random but
-deliberately restricted to invalid UTF-8 to reduce the chance of a collision.
-This was also verified to not match known file signatures.
-
-#### Version [1 byte]
-
-The version byte allows for future protocol upgrades. This should only be
-bumped if the envelope format changes or if the message encoding changes in a
-non-backwards-compatible way. Adding fields to the messages should not require
-a version bump.
-
-Currently, the only supported protocol version is v0, i.e. `0x00`.
-
-#### HeaderLen [1 byte]
-
-The header length is the offset of the payload. This is included primarily for
-safety.
-
-#### Flags [1 byte]
-
-The flag bits are defined as follows:
-
-| Bit | Description     |
-| :-- | :-------------- |
-| 0   | CRC-32C enabled |
-
-#### MsgType [1 byte]
-
-This is the Liftbridge-specific message type the envelope contains:
-
-| MsgType | Name                      | Description                                            | Internal |
-| :------ | :------------------------ | :----------------------------------------------------- | :------- |
-| 0       | Publish                   | Client-published message                               | no       |
-| 1       | Ack                       | Server-published ack                                   | no       |
-| 2       | ReplicationRequest        | Request to replicate partition data                    | yes      |
-| 3       | ReplicationResponse       | Response to ReplicationRequest                         | yes      |
-| 4       | RaftJoinRequest           | Request to join Raft cluster                           | yes      |
-| 5       | RaftJoinResponse          | Response to RaftJoinRequest                            | yes      |
-| 6       | LeaderEpochOffsetRequest  | Request for partition leader's latest offset for epoch | yes      |
-| 7       | LeaderEpochOffsetResponse | Response to LeaderEpochOffsetRequest                   | yes      |
-| 8       | PropagatedRequest         | Request forwarded to metadata leader                   | yes      |
-| 9       | PropagatedResponse        | Response to PropagatedRequest                          | yes      |
-| 10      | ServerInfoRequest         | Request for cluster information                        | yes      |
-| 11      | ServerInfoResponse        | Response to ServerInfoRequest                          | yes      |
-| 12      | PartitionStatusRequest    | Request to get partition status                        | yes      |
-| 13      | PartitionStatusResponse   | Response to PartitionStatusRequest                     | yes      |
-| 14      | PartitionNotification     | Signal new data is available for partition             | yes      |
-
-#### CRC-32C [4 bytes, optional]
-
-The CRC-32C (Castagnoli) is the checksum of the payload (i.e. from HeaderLen to
-the end). This is optional but should significantly reduce the chance that a
-random NATS message is interpreted as a Liftbridge message.
+The generated Python code in `py/` needs `protobuf` 7.35.1 or later (it checks
+the runtime version at import). The v2 Python code used APIs that protobuf
+removed in 5.x.

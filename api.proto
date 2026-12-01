@@ -1,7 +1,7 @@
 syntax = "proto3";
 package proto;
 
-option go_package = "github.com/liftbridge-io/liftbridge-api/v2/go;proto";
+option go_package = "github.com/liftbridge-io/liftbridge-api/v3/go;proto";
 option java_package = "io.liftbridge.proto";
 
 
@@ -19,9 +19,9 @@ message NullableBool {
 
 // CreateStreamRequest is sent to create a new stream.
 message CreateStreamRequest {
-    string        subject                       = 1;  // Stream NATS subject
-    string        name                          = 2;  // Stream name (unique per subject)
-    string        group                         = 3;  // Partitions NATS subject amongst group members
+    reserved 1, 3; // Removed in v3: subject, group
+    reserved "subject", "group";
+    string        name                          = 2;  // Stream name, unique in the cluster
     int32         replicationFactor             = 4;  // Number of stream replicas
     int32         partitions                    = 5;  // Number of stream partitions
     NullableInt64 retentionMaxBytes             = 6;  // The maximum size a stream's log can grow to, in bytes
@@ -157,7 +157,8 @@ message PublishRequest {
     string              stream          = 3; // Stream name to publish to
     int32               partition       = 4; // Stream partition to publish to
     map<string, bytes>  headers         = 5; // Message headers
-    string              ackInbox        = 6; // NATS subject to publish acks to
+    reserved 6; // Removed in v3: ackInbox
+    reserved "ackInbox";
     string              correlationId   = 7; // User-supplied value to correlate acks to publishes
     AckPolicy           ackPolicy       = 8; // Controls the behavior of acks
     int64               expectedOffset  = 9 [jstype=JS_STRING]; // Provide expected offset on the partion after publish
@@ -185,24 +186,6 @@ message PublishResponse {
     Ack               ack           = 1; // The ack for the published message if AckPolicy was not NONE
     PublishAsyncError asyncError    = 2; // Set if publish failed (only set on PublishAsync)
     string            correlationId = 3; // User-supplied value to correlate async responses to publishes
-}
-
-// PublishToSubjectRequest is sent to publish a Liftbridge message to a NATS
-// subject.
-message PublishToSubjectRequest {
-    bytes               key           = 1; // Message key
-    bytes               value         = 2; // Message payload
-    string              subject       = 3; // NATS subject to publish to
-    map<string, bytes>  headers       = 4; // Message headers
-    string              ackInbox      = 5; // NATS subject to publish acks to
-    string              correlationId = 6; // User-supplied value to correlate acks to publishes
-    AckPolicy           ackPolicy     = 7; // Controls the behavior of acks
-}
-
-// PublishToSubjectResponse is sent by the server after publishing a message to
-// a NATS subject.
-message PublishToSubjectResponse {
-    Ack ack = 1; // The ack for the published message if AckPolicy was not NONE
 }
 
 // SetCursorRequest is sent to set a consumer's cursor position for a
@@ -314,7 +297,8 @@ message StreamMetadata {
         UNKNOWN_STREAM = 1;
     }
     string                        name              = 1; // The name of the stream being described
-    string                        subject           = 2; // The stream subject
+    reserved 2; // Removed in v3: subject
+    reserved "subject";
     Error                         error             = 3; // Indicates if there was something wrong with the requested stream
     map<int32, PartitionMetadata> partitions        = 4; // Information for the stream partitions
     int64                         creationTimestamp = 5 [jstype=JS_STRING]; // When the stream has been created
@@ -368,21 +352,16 @@ message Message {
     int64               timestamp     = 4 [jstype=JS_STRING];  // When the message was received by the broker
     string              stream        = 5;  // Stream name message was received on
     int32               partition     = 6;  // Stream partition message was assigned to
-    string              subject       = 7;  // NATS subject message was received on
-    string              replySubject  = 8;  // NATS reply subject
     map<string, bytes>  headers       = 9;  // Message headers
-    string              ackInbox      = 10; // NATS subject to publish acks to
-    string              correlationId = 11; // User-supplied value to correlate acks to publishes
-    AckPolicy           ackPolicy     = 12; // Controls the behavior of acks
+    reserved 7, 8, 10, 11, 12; // Removed in v3: subject, replySubject, ackInbox, correlationId, ackPolicy
+    reserved "subject", "replySubject", "ackInbox", "correlationId", "ackPolicy";
 }
 
 // Ack represents an acknowledgement that a message was committed to a stream
 // partition.
 message Ack {
-    // Error represents an error that is piggybacked to AckInbox due to any
-    // error that is encountered upon publishing, e.g. a PublishRequest may
-    // include the expected offset which is outdated on the partition. This
-    // publish would be refused.
+    // Error reports why a partition refused a published message, e.g. a
+    // PublishRequest whose expected offset is outdated on the partition.
     enum Error {
         OK               = 0;
         UNKNOWN          = 1;
@@ -392,15 +371,15 @@ message Ack {
     }
 
     string    stream             = 1; // Name of the stream
-    string    partitionSubject   = 2; // NATS subject partition is attached to
-    string    msgSubject         = 3; // NATS subject the message was received on
+    reserved 2, 3, 5; // Removed in v3: partitionSubject, msgSubject, ackInbox
+    reserved "partitionSubject", "msgSubject", "ackInbox";
     int64     offset             = 4 [jstype=JS_STRING]; // Stream offset the message was committed to
-    string    ackInbox           = 5; // NATS subject to publish acks to
     string    correlationId      = 6; // User-supplied value from the message
     AckPolicy ackPolicy          = 7; // The AckPolicy sent on the message
     int64     receptionTimestamp = 8 [jstype=JS_STRING]; // When the message was received by the server
     int64     commitTimestamp    = 9 [jstype=JS_STRING]; // When the message was committed
     Error     ackError           = 10; // Error sent in case the partition refused to accept the published message
+    int32     partition          = 11; // Stream partition the message was committed to
 }
 
 // ActivityStreamOp represents an activity stream operation.
@@ -474,9 +453,8 @@ message ActivityStreamEvent {
 
 // API is the main Liftbridge server interface clients interact with.
 service API {
-    // CreateStream creates a new stream attached to a NATS subject. It returns
-    // an AlreadyExists status code if a stream with the given subject and name
-    // already exists.
+    // CreateStream creates a new stream. It returns an AlreadyExists status
+    // code if a stream with the given name already exists.
     rpc CreateStream(CreateStreamRequest) returns (CreateStreamResponse) {}
 
     // DeleteStream deletes a stream.
@@ -515,12 +493,6 @@ service API {
     // pipelined fashion. This returns a stream which will yield
     // PublishResponses for messages whose AckPolicy is not NONE.
     rpc PublishAsync(stream PublishRequest) returns (stream PublishResponse) {}
-
-    // Publish a Liftbridge message to a NATS subject. If the AckPolicy is not NONE and a
-    // deadline is provided, this will synchronously block until the first ack
-    // is received. If an ack is not received in time, a DeadlineExceeded
-    // status code is returned.
-    rpc PublishToSubject(PublishToSubjectRequest) returns (PublishToSubjectResponse) {}
 
     // SetCursor stores a cursor position for a particular stream partition
     // which is uniquely identified by an opaque string.

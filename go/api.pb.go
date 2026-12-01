@@ -349,7 +349,7 @@ func (x StreamMetadata_Error) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use StreamMetadata_Error.Descriptor instead.
 func (StreamMetadata_Error) EnumDescriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{36, 0}
+	return file_api_proto_rawDescGZIP(), []int{34, 0}
 }
 
 type ConsumerGroupMetadata_Error int32
@@ -395,13 +395,11 @@ func (x ConsumerGroupMetadata_Error) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ConsumerGroupMetadata_Error.Descriptor instead.
 func (ConsumerGroupMetadata_Error) EnumDescriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{37, 0}
+	return file_api_proto_rawDescGZIP(), []int{35, 0}
 }
 
-// Error represents an error that is piggybacked to AckInbox due to any
-// error that is encountered upon publishing, e.g. a PublishRequest may
-// include the expected offset which is outdated on the partition. This
-// publish would be refused.
+// Error reports why a partition refused a published message, e.g. a
+// PublishRequest whose expected offset is outdated on the partition.
 type Ack_Error int32
 
 const (
@@ -454,7 +452,7 @@ func (x Ack_Error) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Ack_Error.Descriptor instead.
 func (Ack_Error) EnumDescriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{41, 0}
+	return file_api_proto_rawDescGZIP(), []int{39, 0}
 }
 
 type NullableInt64 struct {
@@ -592,9 +590,7 @@ func (x *NullableBool) GetValue() bool {
 // CreateStreamRequest is sent to create a new stream.
 type CreateStreamRequest struct {
 	state                         protoimpl.MessageState `protogen:"open.v1"`
-	Subject                       string                 `protobuf:"bytes,1,opt,name=subject,proto3" json:"subject,omitempty"`                                              // Stream NATS subject
-	Name                          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                                                    // Stream name (unique per subject)
-	Group                         string                 `protobuf:"bytes,3,opt,name=group,proto3" json:"group,omitempty"`                                                  // Partitions NATS subject amongst group members
+	Name                          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                                                    // Stream name, unique in the cluster
 	ReplicationFactor             int32                  `protobuf:"varint,4,opt,name=replicationFactor,proto3" json:"replicationFactor,omitempty"`                         // Number of stream replicas
 	Partitions                    int32                  `protobuf:"varint,5,opt,name=partitions,proto3" json:"partitions,omitempty"`                                       // Number of stream partitions
 	RetentionMaxBytes             *NullableInt64         `protobuf:"bytes,6,opt,name=retentionMaxBytes,proto3" json:"retentionMaxBytes,omitempty"`                          // The maximum size a stream's log can grow to, in bytes
@@ -644,23 +640,9 @@ func (*CreateStreamRequest) Descriptor() ([]byte, []int) {
 	return file_api_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *CreateStreamRequest) GetSubject() string {
-	if x != nil {
-		return x.Subject
-	}
-	return ""
-}
-
 func (x *CreateStreamRequest) GetName() string {
 	if x != nil {
 		return x.Name
-	}
-	return ""
-}
-
-func (x *CreateStreamRequest) GetGroup() string {
-	if x != nil {
-		return x.Group
 	}
 	return ""
 }
@@ -1505,7 +1487,6 @@ type PublishRequest struct {
 	Stream         string                 `protobuf:"bytes,3,opt,name=stream,proto3" json:"stream,omitempty"`                                                                             // Stream name to publish to
 	Partition      int32                  `protobuf:"varint,4,opt,name=partition,proto3" json:"partition,omitempty"`                                                                      // Stream partition to publish to
 	Headers        map[string][]byte      `protobuf:"bytes,5,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // Message headers
-	AckInbox       string                 `protobuf:"bytes,6,opt,name=ackInbox,proto3" json:"ackInbox,omitempty"`                                                                         // NATS subject to publish acks to
 	CorrelationId  string                 `protobuf:"bytes,7,opt,name=correlationId,proto3" json:"correlationId,omitempty"`                                                               // User-supplied value to correlate acks to publishes
 	AckPolicy      AckPolicy              `protobuf:"varint,8,opt,name=ackPolicy,proto3,enum=proto.AckPolicy" json:"ackPolicy,omitempty"`                                                 // Controls the behavior of acks
 	ExpectedOffset int64                  `protobuf:"varint,9,opt,name=expectedOffset,proto3" json:"expectedOffset,omitempty"`                                                            // Provide expected offset on the partion after publish
@@ -1576,13 +1557,6 @@ func (x *PublishRequest) GetHeaders() map[string][]byte {
 		return x.Headers
 	}
 	return nil
-}
-
-func (x *PublishRequest) GetAckInbox() string {
-	if x != nil {
-		return x.AckInbox
-	}
-	return ""
 }
 
 func (x *PublishRequest) GetCorrelationId() string {
@@ -1721,146 +1695,6 @@ func (x *PublishResponse) GetCorrelationId() string {
 	return ""
 }
 
-// PublishToSubjectRequest is sent to publish a Liftbridge message to a NATS
-// subject.
-type PublishToSubjectRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Key           []byte                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`                                                                                   // Message key
-	Value         []byte                 `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`                                                                               // Message payload
-	Subject       string                 `protobuf:"bytes,3,opt,name=subject,proto3" json:"subject,omitempty"`                                                                           // NATS subject to publish to
-	Headers       map[string][]byte      `protobuf:"bytes,4,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // Message headers
-	AckInbox      string                 `protobuf:"bytes,5,opt,name=ackInbox,proto3" json:"ackInbox,omitempty"`                                                                         // NATS subject to publish acks to
-	CorrelationId string                 `protobuf:"bytes,6,opt,name=correlationId,proto3" json:"correlationId,omitempty"`                                                               // User-supplied value to correlate acks to publishes
-	AckPolicy     AckPolicy              `protobuf:"varint,7,opt,name=ackPolicy,proto3,enum=proto.AckPolicy" json:"ackPolicy,omitempty"`                                                 // Controls the behavior of acks
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PublishToSubjectRequest) Reset() {
-	*x = PublishToSubjectRequest{}
-	mi := &file_api_proto_msgTypes[20]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PublishToSubjectRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PublishToSubjectRequest) ProtoMessage() {}
-
-func (x *PublishToSubjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[20]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PublishToSubjectRequest.ProtoReflect.Descriptor instead.
-func (*PublishToSubjectRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{20}
-}
-
-func (x *PublishToSubjectRequest) GetKey() []byte {
-	if x != nil {
-		return x.Key
-	}
-	return nil
-}
-
-func (x *PublishToSubjectRequest) GetValue() []byte {
-	if x != nil {
-		return x.Value
-	}
-	return nil
-}
-
-func (x *PublishToSubjectRequest) GetSubject() string {
-	if x != nil {
-		return x.Subject
-	}
-	return ""
-}
-
-func (x *PublishToSubjectRequest) GetHeaders() map[string][]byte {
-	if x != nil {
-		return x.Headers
-	}
-	return nil
-}
-
-func (x *PublishToSubjectRequest) GetAckInbox() string {
-	if x != nil {
-		return x.AckInbox
-	}
-	return ""
-}
-
-func (x *PublishToSubjectRequest) GetCorrelationId() string {
-	if x != nil {
-		return x.CorrelationId
-	}
-	return ""
-}
-
-func (x *PublishToSubjectRequest) GetAckPolicy() AckPolicy {
-	if x != nil {
-		return x.AckPolicy
-	}
-	return AckPolicy_LEADER
-}
-
-// PublishToSubjectResponse is sent by the server after publishing a message to
-// a NATS subject.
-type PublishToSubjectResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Ack           *Ack                   `protobuf:"bytes,1,opt,name=ack,proto3" json:"ack,omitempty"` // The ack for the published message if AckPolicy was not NONE
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PublishToSubjectResponse) Reset() {
-	*x = PublishToSubjectResponse{}
-	mi := &file_api_proto_msgTypes[21]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PublishToSubjectResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PublishToSubjectResponse) ProtoMessage() {}
-
-func (x *PublishToSubjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[21]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PublishToSubjectResponse.ProtoReflect.Descriptor instead.
-func (*PublishToSubjectResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{21}
-}
-
-func (x *PublishToSubjectResponse) GetAck() *Ack {
-	if x != nil {
-		return x.Ack
-	}
-	return nil
-}
-
 // SetCursorRequest is sent to set a consumer's cursor position for a
 // particular stream partition.
 type SetCursorRequest struct {
@@ -1875,7 +1709,7 @@ type SetCursorRequest struct {
 
 func (x *SetCursorRequest) Reset() {
 	*x = SetCursorRequest{}
-	mi := &file_api_proto_msgTypes[22]
+	mi := &file_api_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1887,7 +1721,7 @@ func (x *SetCursorRequest) String() string {
 func (*SetCursorRequest) ProtoMessage() {}
 
 func (x *SetCursorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[22]
+	mi := &file_api_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1900,7 +1734,7 @@ func (x *SetCursorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetCursorRequest.ProtoReflect.Descriptor instead.
 func (*SetCursorRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{22}
+	return file_api_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SetCursorRequest) GetStream() string {
@@ -1940,7 +1774,7 @@ type SetCursorResponse struct {
 
 func (x *SetCursorResponse) Reset() {
 	*x = SetCursorResponse{}
-	mi := &file_api_proto_msgTypes[23]
+	mi := &file_api_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1952,7 +1786,7 @@ func (x *SetCursorResponse) String() string {
 func (*SetCursorResponse) ProtoMessage() {}
 
 func (x *SetCursorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[23]
+	mi := &file_api_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1965,7 +1799,7 @@ func (x *SetCursorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetCursorResponse.ProtoReflect.Descriptor instead.
 func (*SetCursorResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{23}
+	return file_api_proto_rawDescGZIP(), []int{21}
 }
 
 // FetchCursorRequest is sent to retrieve a consumer's cursor position for a
@@ -1981,7 +1815,7 @@ type FetchCursorRequest struct {
 
 func (x *FetchCursorRequest) Reset() {
 	*x = FetchCursorRequest{}
-	mi := &file_api_proto_msgTypes[24]
+	mi := &file_api_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1993,7 +1827,7 @@ func (x *FetchCursorRequest) String() string {
 func (*FetchCursorRequest) ProtoMessage() {}
 
 func (x *FetchCursorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[24]
+	mi := &file_api_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2006,7 +1840,7 @@ func (x *FetchCursorRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchCursorRequest.ProtoReflect.Descriptor instead.
 func (*FetchCursorRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{24}
+	return file_api_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *FetchCursorRequest) GetStream() string {
@@ -2040,7 +1874,7 @@ type FetchCursorResponse struct {
 
 func (x *FetchCursorResponse) Reset() {
 	*x = FetchCursorResponse{}
-	mi := &file_api_proto_msgTypes[25]
+	mi := &file_api_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2052,7 +1886,7 @@ func (x *FetchCursorResponse) String() string {
 func (*FetchCursorResponse) ProtoMessage() {}
 
 func (x *FetchCursorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[25]
+	mi := &file_api_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2065,7 +1899,7 @@ func (x *FetchCursorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchCursorResponse.ProtoReflect.Descriptor instead.
 func (*FetchCursorResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{25}
+	return file_api_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *FetchCursorResponse) GetOffset() int64 {
@@ -2087,7 +1921,7 @@ type JoinConsumerGroupRequest struct {
 
 func (x *JoinConsumerGroupRequest) Reset() {
 	*x = JoinConsumerGroupRequest{}
-	mi := &file_api_proto_msgTypes[26]
+	mi := &file_api_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2099,7 +1933,7 @@ func (x *JoinConsumerGroupRequest) String() string {
 func (*JoinConsumerGroupRequest) ProtoMessage() {}
 
 func (x *JoinConsumerGroupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[26]
+	mi := &file_api_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2112,7 +1946,7 @@ func (x *JoinConsumerGroupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinConsumerGroupRequest.ProtoReflect.Descriptor instead.
 func (*JoinConsumerGroupRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{26}
+	return file_api_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *JoinConsumerGroupRequest) GetGroupId() string {
@@ -2150,7 +1984,7 @@ type JoinConsumerGroupResponse struct {
 
 func (x *JoinConsumerGroupResponse) Reset() {
 	*x = JoinConsumerGroupResponse{}
-	mi := &file_api_proto_msgTypes[27]
+	mi := &file_api_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2162,7 +1996,7 @@ func (x *JoinConsumerGroupResponse) String() string {
 func (*JoinConsumerGroupResponse) ProtoMessage() {}
 
 func (x *JoinConsumerGroupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[27]
+	mi := &file_api_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2175,7 +2009,7 @@ func (x *JoinConsumerGroupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinConsumerGroupResponse.ProtoReflect.Descriptor instead.
 func (*JoinConsumerGroupResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{27}
+	return file_api_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *JoinConsumerGroupResponse) GetCoordinator() string {
@@ -2218,7 +2052,7 @@ type LeaveConsumerGroupRequest struct {
 
 func (x *LeaveConsumerGroupRequest) Reset() {
 	*x = LeaveConsumerGroupRequest{}
-	mi := &file_api_proto_msgTypes[28]
+	mi := &file_api_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2230,7 +2064,7 @@ func (x *LeaveConsumerGroupRequest) String() string {
 func (*LeaveConsumerGroupRequest) ProtoMessage() {}
 
 func (x *LeaveConsumerGroupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[28]
+	mi := &file_api_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2243,7 +2077,7 @@ func (x *LeaveConsumerGroupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveConsumerGroupRequest.ProtoReflect.Descriptor instead.
 func (*LeaveConsumerGroupRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{28}
+	return file_api_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *LeaveConsumerGroupRequest) GetGroupId() string {
@@ -2270,7 +2104,7 @@ type LeaveConsumerGroupResponse struct {
 
 func (x *LeaveConsumerGroupResponse) Reset() {
 	*x = LeaveConsumerGroupResponse{}
-	mi := &file_api_proto_msgTypes[29]
+	mi := &file_api_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2282,7 +2116,7 @@ func (x *LeaveConsumerGroupResponse) String() string {
 func (*LeaveConsumerGroupResponse) ProtoMessage() {}
 
 func (x *LeaveConsumerGroupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[29]
+	mi := &file_api_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2295,7 +2129,7 @@ func (x *LeaveConsumerGroupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveConsumerGroupResponse.ProtoReflect.Descriptor instead.
 func (*LeaveConsumerGroupResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{29}
+	return file_api_proto_rawDescGZIP(), []int{27}
 }
 
 // FetchConsumerGroupAssignmentsRequest is sent to a consumer group coordinator
@@ -2311,7 +2145,7 @@ type FetchConsumerGroupAssignmentsRequest struct {
 
 func (x *FetchConsumerGroupAssignmentsRequest) Reset() {
 	*x = FetchConsumerGroupAssignmentsRequest{}
-	mi := &file_api_proto_msgTypes[30]
+	mi := &file_api_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2323,7 +2157,7 @@ func (x *FetchConsumerGroupAssignmentsRequest) String() string {
 func (*FetchConsumerGroupAssignmentsRequest) ProtoMessage() {}
 
 func (x *FetchConsumerGroupAssignmentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[30]
+	mi := &file_api_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2336,7 +2170,7 @@ func (x *FetchConsumerGroupAssignmentsRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use FetchConsumerGroupAssignmentsRequest.ProtoReflect.Descriptor instead.
 func (*FetchConsumerGroupAssignmentsRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{30}
+	return file_api_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *FetchConsumerGroupAssignmentsRequest) GetGroupId() string {
@@ -2372,7 +2206,7 @@ type PartitionAssignment struct {
 
 func (x *PartitionAssignment) Reset() {
 	*x = PartitionAssignment{}
-	mi := &file_api_proto_msgTypes[31]
+	mi := &file_api_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2384,7 +2218,7 @@ func (x *PartitionAssignment) String() string {
 func (*PartitionAssignment) ProtoMessage() {}
 
 func (x *PartitionAssignment) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[31]
+	mi := &file_api_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2397,7 +2231,7 @@ func (x *PartitionAssignment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PartitionAssignment.ProtoReflect.Descriptor instead.
 func (*PartitionAssignment) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{31}
+	return file_api_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *PartitionAssignment) GetStream() string {
@@ -2426,7 +2260,7 @@ type FetchConsumerGroupAssignmentsResponse struct {
 
 func (x *FetchConsumerGroupAssignmentsResponse) Reset() {
 	*x = FetchConsumerGroupAssignmentsResponse{}
-	mi := &file_api_proto_msgTypes[32]
+	mi := &file_api_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2438,7 +2272,7 @@ func (x *FetchConsumerGroupAssignmentsResponse) String() string {
 func (*FetchConsumerGroupAssignmentsResponse) ProtoMessage() {}
 
 func (x *FetchConsumerGroupAssignmentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[32]
+	mi := &file_api_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2451,7 +2285,7 @@ func (x *FetchConsumerGroupAssignmentsResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use FetchConsumerGroupAssignmentsResponse.ProtoReflect.Descriptor instead.
 func (*FetchConsumerGroupAssignmentsResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{32}
+	return file_api_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *FetchConsumerGroupAssignmentsResponse) GetEpoch() uint64 {
@@ -2482,7 +2316,7 @@ type ReportConsumerGroupCoordinatorRequest struct {
 
 func (x *ReportConsumerGroupCoordinatorRequest) Reset() {
 	*x = ReportConsumerGroupCoordinatorRequest{}
-	mi := &file_api_proto_msgTypes[33]
+	mi := &file_api_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2494,7 +2328,7 @@ func (x *ReportConsumerGroupCoordinatorRequest) String() string {
 func (*ReportConsumerGroupCoordinatorRequest) ProtoMessage() {}
 
 func (x *ReportConsumerGroupCoordinatorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[33]
+	mi := &file_api_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2507,7 +2341,7 @@ func (x *ReportConsumerGroupCoordinatorRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use ReportConsumerGroupCoordinatorRequest.ProtoReflect.Descriptor instead.
 func (*ReportConsumerGroupCoordinatorRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{33}
+	return file_api_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ReportConsumerGroupCoordinatorRequest) GetGroupId() string {
@@ -2548,7 +2382,7 @@ type ReportConsumerGroupCoordinatorResponse struct {
 
 func (x *ReportConsumerGroupCoordinatorResponse) Reset() {
 	*x = ReportConsumerGroupCoordinatorResponse{}
-	mi := &file_api_proto_msgTypes[34]
+	mi := &file_api_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2560,7 +2394,7 @@ func (x *ReportConsumerGroupCoordinatorResponse) String() string {
 func (*ReportConsumerGroupCoordinatorResponse) ProtoMessage() {}
 
 func (x *ReportConsumerGroupCoordinatorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[34]
+	mi := &file_api_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2573,7 +2407,7 @@ func (x *ReportConsumerGroupCoordinatorResponse) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use ReportConsumerGroupCoordinatorResponse.ProtoReflect.Descriptor instead.
 func (*ReportConsumerGroupCoordinatorResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{34}
+	return file_api_proto_rawDescGZIP(), []int{32}
 }
 
 // Broker contains information for a Liftbridge broker.
@@ -2590,7 +2424,7 @@ type Broker struct {
 
 func (x *Broker) Reset() {
 	*x = Broker{}
-	mi := &file_api_proto_msgTypes[35]
+	mi := &file_api_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2602,7 +2436,7 @@ func (x *Broker) String() string {
 func (*Broker) ProtoMessage() {}
 
 func (x *Broker) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[35]
+	mi := &file_api_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2615,7 +2449,7 @@ func (x *Broker) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Broker.ProtoReflect.Descriptor instead.
 func (*Broker) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{35}
+	return file_api_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *Broker) GetId() string {
@@ -2657,7 +2491,6 @@ func (x *Broker) GetLeaderCount() int32 {
 type StreamMetadata struct {
 	state             protoimpl.MessageState       `protogen:"open.v1"`
 	Name              string                       `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`                                                                                        // The name of the stream being described
-	Subject           string                       `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`                                                                                  // The stream subject
 	Error             StreamMetadata_Error         `protobuf:"varint,3,opt,name=error,proto3,enum=proto.StreamMetadata_Error" json:"error,omitempty"`                                                     // Indicates if there was something wrong with the requested stream
 	Partitions        map[int32]*PartitionMetadata `protobuf:"bytes,4,rep,name=partitions,proto3" json:"partitions,omitempty" protobuf_key:"varint,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // Information for the stream partitions
 	CreationTimestamp int64                        `protobuf:"varint,5,opt,name=creationTimestamp,proto3" json:"creationTimestamp,omitempty"`                                                             // When the stream has been created
@@ -2667,7 +2500,7 @@ type StreamMetadata struct {
 
 func (x *StreamMetadata) Reset() {
 	*x = StreamMetadata{}
-	mi := &file_api_proto_msgTypes[36]
+	mi := &file_api_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2679,7 +2512,7 @@ func (x *StreamMetadata) String() string {
 func (*StreamMetadata) ProtoMessage() {}
 
 func (x *StreamMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[36]
+	mi := &file_api_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2692,19 +2525,12 @@ func (x *StreamMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamMetadata.ProtoReflect.Descriptor instead.
 func (*StreamMetadata) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{36}
+	return file_api_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *StreamMetadata) GetName() string {
 	if x != nil {
 		return x.Name
-	}
-	return ""
-}
-
-func (x *StreamMetadata) GetSubject() string {
-	if x != nil {
-		return x.Subject
 	}
 	return ""
 }
@@ -2743,7 +2569,7 @@ type ConsumerGroupMetadata struct {
 
 func (x *ConsumerGroupMetadata) Reset() {
 	*x = ConsumerGroupMetadata{}
-	mi := &file_api_proto_msgTypes[37]
+	mi := &file_api_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2755,7 +2581,7 @@ func (x *ConsumerGroupMetadata) String() string {
 func (*ConsumerGroupMetadata) ProtoMessage() {}
 
 func (x *ConsumerGroupMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[37]
+	mi := &file_api_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2768,7 +2594,7 @@ func (x *ConsumerGroupMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConsumerGroupMetadata.ProtoReflect.Descriptor instead.
 func (*ConsumerGroupMetadata) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{37}
+	return file_api_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ConsumerGroupMetadata) GetGroupId() string {
@@ -2810,7 +2636,7 @@ type PartitionEventTimestamps struct {
 
 func (x *PartitionEventTimestamps) Reset() {
 	*x = PartitionEventTimestamps{}
-	mi := &file_api_proto_msgTypes[38]
+	mi := &file_api_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2822,7 +2648,7 @@ func (x *PartitionEventTimestamps) String() string {
 func (*PartitionEventTimestamps) ProtoMessage() {}
 
 func (x *PartitionEventTimestamps) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[38]
+	mi := &file_api_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2835,7 +2661,7 @@ func (x *PartitionEventTimestamps) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PartitionEventTimestamps.ProtoReflect.Descriptor instead.
 func (*PartitionEventTimestamps) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{38}
+	return file_api_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *PartitionEventTimestamps) GetFirstTimestamp() int64 {
@@ -2872,7 +2698,7 @@ type PartitionMetadata struct {
 
 func (x *PartitionMetadata) Reset() {
 	*x = PartitionMetadata{}
-	mi := &file_api_proto_msgTypes[39]
+	mi := &file_api_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2884,7 +2710,7 @@ func (x *PartitionMetadata) String() string {
 func (*PartitionMetadata) ProtoMessage() {}
 
 func (x *PartitionMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[39]
+	mi := &file_api_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2897,7 +2723,7 @@ func (x *PartitionMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PartitionMetadata.ProtoReflect.Descriptor instead.
 func (*PartitionMetadata) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{39}
+	return file_api_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *PartitionMetadata) GetId() int32 {
@@ -2986,19 +2812,14 @@ type Message struct {
 	Timestamp     int64                  `protobuf:"varint,4,opt,name=timestamp,proto3" json:"timestamp,omitempty"`                                                                      // When the message was received by the broker
 	Stream        string                 `protobuf:"bytes,5,opt,name=stream,proto3" json:"stream,omitempty"`                                                                             // Stream name message was received on
 	Partition     int32                  `protobuf:"varint,6,opt,name=partition,proto3" json:"partition,omitempty"`                                                                      // Stream partition message was assigned to
-	Subject       string                 `protobuf:"bytes,7,opt,name=subject,proto3" json:"subject,omitempty"`                                                                           // NATS subject message was received on
-	ReplySubject  string                 `protobuf:"bytes,8,opt,name=replySubject,proto3" json:"replySubject,omitempty"`                                                                 // NATS reply subject
 	Headers       map[string][]byte      `protobuf:"bytes,9,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"` // Message headers
-	AckInbox      string                 `protobuf:"bytes,10,opt,name=ackInbox,proto3" json:"ackInbox,omitempty"`                                                                        // NATS subject to publish acks to
-	CorrelationId string                 `protobuf:"bytes,11,opt,name=correlationId,proto3" json:"correlationId,omitempty"`                                                              // User-supplied value to correlate acks to publishes
-	AckPolicy     AckPolicy              `protobuf:"varint,12,opt,name=ackPolicy,proto3,enum=proto.AckPolicy" json:"ackPolicy,omitempty"`                                                // Controls the behavior of acks
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Message) Reset() {
 	*x = Message{}
-	mi := &file_api_proto_msgTypes[40]
+	mi := &file_api_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3010,7 +2831,7 @@ func (x *Message) String() string {
 func (*Message) ProtoMessage() {}
 
 func (x *Message) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[40]
+	mi := &file_api_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3023,7 +2844,7 @@ func (x *Message) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Message.ProtoReflect.Descriptor instead.
 func (*Message) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{40}
+	return file_api_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *Message) GetOffset() int64 {
@@ -3068,20 +2889,6 @@ func (x *Message) GetPartition() int32 {
 	return 0
 }
 
-func (x *Message) GetSubject() string {
-	if x != nil {
-		return x.Subject
-	}
-	return ""
-}
-
-func (x *Message) GetReplySubject() string {
-	if x != nil {
-		return x.ReplySubject
-	}
-	return ""
-}
-
 func (x *Message) GetHeaders() map[string][]byte {
 	if x != nil {
 		return x.Headers
@@ -3089,48 +2896,25 @@ func (x *Message) GetHeaders() map[string][]byte {
 	return nil
 }
 
-func (x *Message) GetAckInbox() string {
-	if x != nil {
-		return x.AckInbox
-	}
-	return ""
-}
-
-func (x *Message) GetCorrelationId() string {
-	if x != nil {
-		return x.CorrelationId
-	}
-	return ""
-}
-
-func (x *Message) GetAckPolicy() AckPolicy {
-	if x != nil {
-		return x.AckPolicy
-	}
-	return AckPolicy_LEADER
-}
-
 // Ack represents an acknowledgement that a message was committed to a stream
 // partition.
 type Ack struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	Stream             string                 `protobuf:"bytes,1,opt,name=stream,proto3" json:"stream,omitempty"`                             // Name of the stream
-	PartitionSubject   string                 `protobuf:"bytes,2,opt,name=partitionSubject,proto3" json:"partitionSubject,omitempty"`         // NATS subject partition is attached to
-	MsgSubject         string                 `protobuf:"bytes,3,opt,name=msgSubject,proto3" json:"msgSubject,omitempty"`                     // NATS subject the message was received on
 	Offset             int64                  `protobuf:"varint,4,opt,name=offset,proto3" json:"offset,omitempty"`                            // Stream offset the message was committed to
-	AckInbox           string                 `protobuf:"bytes,5,opt,name=ackInbox,proto3" json:"ackInbox,omitempty"`                         // NATS subject to publish acks to
 	CorrelationId      string                 `protobuf:"bytes,6,opt,name=correlationId,proto3" json:"correlationId,omitempty"`               // User-supplied value from the message
 	AckPolicy          AckPolicy              `protobuf:"varint,7,opt,name=ackPolicy,proto3,enum=proto.AckPolicy" json:"ackPolicy,omitempty"` // The AckPolicy sent on the message
 	ReceptionTimestamp int64                  `protobuf:"varint,8,opt,name=receptionTimestamp,proto3" json:"receptionTimestamp,omitempty"`    // When the message was received by the server
 	CommitTimestamp    int64                  `protobuf:"varint,9,opt,name=commitTimestamp,proto3" json:"commitTimestamp,omitempty"`          // When the message was committed
 	AckError           Ack_Error              `protobuf:"varint,10,opt,name=ackError,proto3,enum=proto.Ack_Error" json:"ackError,omitempty"`  // Error sent in case the partition refused to accept the published message
+	Partition          int32                  `protobuf:"varint,11,opt,name=partition,proto3" json:"partition,omitempty"`                     // Stream partition the message was committed to
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Ack) Reset() {
 	*x = Ack{}
-	mi := &file_api_proto_msgTypes[41]
+	mi := &file_api_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3142,7 +2926,7 @@ func (x *Ack) String() string {
 func (*Ack) ProtoMessage() {}
 
 func (x *Ack) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[41]
+	mi := &file_api_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3155,7 +2939,7 @@ func (x *Ack) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Ack.ProtoReflect.Descriptor instead.
 func (*Ack) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{41}
+	return file_api_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *Ack) GetStream() string {
@@ -3165,32 +2949,11 @@ func (x *Ack) GetStream() string {
 	return ""
 }
 
-func (x *Ack) GetPartitionSubject() string {
-	if x != nil {
-		return x.PartitionSubject
-	}
-	return ""
-}
-
-func (x *Ack) GetMsgSubject() string {
-	if x != nil {
-		return x.MsgSubject
-	}
-	return ""
-}
-
 func (x *Ack) GetOffset() int64 {
 	if x != nil {
 		return x.Offset
 	}
 	return 0
-}
-
-func (x *Ack) GetAckInbox() string {
-	if x != nil {
-		return x.AckInbox
-	}
-	return ""
 }
 
 func (x *Ack) GetCorrelationId() string {
@@ -3228,6 +2991,13 @@ func (x *Ack) GetAckError() Ack_Error {
 	return Ack_OK
 }
 
+func (x *Ack) GetPartition() int32 {
+	if x != nil {
+		return x.Partition
+	}
+	return 0
+}
+
 // CreateStreamOp represents a stream creation operation.
 type CreateStreamOp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -3239,7 +3009,7 @@ type CreateStreamOp struct {
 
 func (x *CreateStreamOp) Reset() {
 	*x = CreateStreamOp{}
-	mi := &file_api_proto_msgTypes[42]
+	mi := &file_api_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3251,7 +3021,7 @@ func (x *CreateStreamOp) String() string {
 func (*CreateStreamOp) ProtoMessage() {}
 
 func (x *CreateStreamOp) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[42]
+	mi := &file_api_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3264,7 +3034,7 @@ func (x *CreateStreamOp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateStreamOp.ProtoReflect.Descriptor instead.
 func (*CreateStreamOp) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{42}
+	return file_api_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *CreateStreamOp) GetStream() string {
@@ -3291,7 +3061,7 @@ type DeleteStreamOp struct {
 
 func (x *DeleteStreamOp) Reset() {
 	*x = DeleteStreamOp{}
-	mi := &file_api_proto_msgTypes[43]
+	mi := &file_api_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3303,7 +3073,7 @@ func (x *DeleteStreamOp) String() string {
 func (*DeleteStreamOp) ProtoMessage() {}
 
 func (x *DeleteStreamOp) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[43]
+	mi := &file_api_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3316,7 +3086,7 @@ func (x *DeleteStreamOp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteStreamOp.ProtoReflect.Descriptor instead.
 func (*DeleteStreamOp) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{43}
+	return file_api_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *DeleteStreamOp) GetStream() string {
@@ -3338,7 +3108,7 @@ type PauseStreamOp struct {
 
 func (x *PauseStreamOp) Reset() {
 	*x = PauseStreamOp{}
-	mi := &file_api_proto_msgTypes[44]
+	mi := &file_api_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3350,7 +3120,7 @@ func (x *PauseStreamOp) String() string {
 func (*PauseStreamOp) ProtoMessage() {}
 
 func (x *PauseStreamOp) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[44]
+	mi := &file_api_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3363,7 +3133,7 @@ func (x *PauseStreamOp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PauseStreamOp.ProtoReflect.Descriptor instead.
 func (*PauseStreamOp) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{44}
+	return file_api_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *PauseStreamOp) GetStream() string {
@@ -3398,7 +3168,7 @@ type ResumeStreamOp struct {
 
 func (x *ResumeStreamOp) Reset() {
 	*x = ResumeStreamOp{}
-	mi := &file_api_proto_msgTypes[45]
+	mi := &file_api_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3410,7 +3180,7 @@ func (x *ResumeStreamOp) String() string {
 func (*ResumeStreamOp) ProtoMessage() {}
 
 func (x *ResumeStreamOp) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[45]
+	mi := &file_api_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3423,7 +3193,7 @@ func (x *ResumeStreamOp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeStreamOp.ProtoReflect.Descriptor instead.
 func (*ResumeStreamOp) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{45}
+	return file_api_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ResumeStreamOp) GetStream() string {
@@ -3452,7 +3222,7 @@ type SetStreamReadonlyOp struct {
 
 func (x *SetStreamReadonlyOp) Reset() {
 	*x = SetStreamReadonlyOp{}
-	mi := &file_api_proto_msgTypes[46]
+	mi := &file_api_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3464,7 +3234,7 @@ func (x *SetStreamReadonlyOp) String() string {
 func (*SetStreamReadonlyOp) ProtoMessage() {}
 
 func (x *SetStreamReadonlyOp) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[46]
+	mi := &file_api_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3477,7 +3247,7 @@ func (x *SetStreamReadonlyOp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetStreamReadonlyOp.ProtoReflect.Descriptor instead.
 func (*SetStreamReadonlyOp) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{46}
+	return file_api_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *SetStreamReadonlyOp) GetStream() string {
@@ -3513,7 +3283,7 @@ type JoinConsumerGroupOp struct {
 
 func (x *JoinConsumerGroupOp) Reset() {
 	*x = JoinConsumerGroupOp{}
-	mi := &file_api_proto_msgTypes[47]
+	mi := &file_api_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3525,7 +3295,7 @@ func (x *JoinConsumerGroupOp) String() string {
 func (*JoinConsumerGroupOp) ProtoMessage() {}
 
 func (x *JoinConsumerGroupOp) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[47]
+	mi := &file_api_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3538,7 +3308,7 @@ func (x *JoinConsumerGroupOp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinConsumerGroupOp.ProtoReflect.Descriptor instead.
 func (*JoinConsumerGroupOp) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{47}
+	return file_api_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *JoinConsumerGroupOp) GetGroupId() string {
@@ -3574,7 +3344,7 @@ type LeaveConsumerGroupOp struct {
 
 func (x *LeaveConsumerGroupOp) Reset() {
 	*x = LeaveConsumerGroupOp{}
-	mi := &file_api_proto_msgTypes[48]
+	mi := &file_api_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3586,7 +3356,7 @@ func (x *LeaveConsumerGroupOp) String() string {
 func (*LeaveConsumerGroupOp) ProtoMessage() {}
 
 func (x *LeaveConsumerGroupOp) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[48]
+	mi := &file_api_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3599,7 +3369,7 @@ func (x *LeaveConsumerGroupOp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveConsumerGroupOp.ProtoReflect.Descriptor instead.
 func (*LeaveConsumerGroupOp) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{48}
+	return file_api_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *LeaveConsumerGroupOp) GetGroupId() string {
@@ -3641,7 +3411,7 @@ type ActivityStreamEvent struct {
 
 func (x *ActivityStreamEvent) Reset() {
 	*x = ActivityStreamEvent{}
-	mi := &file_api_proto_msgTypes[49]
+	mi := &file_api_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3653,7 +3423,7 @@ func (x *ActivityStreamEvent) String() string {
 func (*ActivityStreamEvent) ProtoMessage() {}
 
 func (x *ActivityStreamEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[49]
+	mi := &file_api_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3666,7 +3436,7 @@ func (x *ActivityStreamEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActivityStreamEvent.ProtoReflect.Descriptor instead.
 func (*ActivityStreamEvent) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{49}
+	return file_api_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ActivityStreamEvent) GetId() uint64 {
@@ -3742,11 +3512,9 @@ const file_api_proto_rawDesc = "" +
 	"\rNullableInt32\x12\x14\n" +
 	"\x05value\x18\x01 \x01(\x05R\x05value\"$\n" +
 	"\fNullableBool\x12\x14\n" +
-	"\x05value\x18\x01 \x01(\bR\x05value\"\x8b\b\n" +
-	"\x13CreateStreamRequest\x12\x18\n" +
-	"\asubject\x18\x01 \x01(\tR\asubject\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
-	"\x05group\x18\x03 \x01(\tR\x05group\x12,\n" +
+	"\x05value\x18\x01 \x01(\bR\x05value\"\xf7\a\n" +
+	"\x13CreateStreamRequest\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12,\n" +
 	"\x11replicationFactor\x18\x04 \x01(\x05R\x11replicationFactor\x12\x1e\n" +
 	"\n" +
 	"partitions\x18\x05 \x01(\x05R\n" +
@@ -3766,7 +3534,7 @@ const file_api_proto_rawDesc = "" +
 	"\x1coptimisticConcurrencyControl\x18\x11 \x01(\v2\x13.proto.NullableBoolR\x1coptimisticConcurrencyControl\x123\n" +
 	"\n" +
 	"encryption\x18\x12 \x01(\v2\x13.proto.NullableBoolR\n" +
-	"encryption\"\x16\n" +
+	"encryptionJ\x04\b\x01\x10\x02J\x04\b\x03\x10\x04R\asubjectR\x05group\"\x16\n" +
 	"\x14CreateStreamResponse\")\n" +
 	"\x13DeleteStreamRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x16\n" +
@@ -3820,20 +3588,19 @@ const file_api_proto_rawDesc = "" +
 	"\x06stream\x18\x01 \x01(\tR\x06stream\x12\x1c\n" +
 	"\tpartition\x18\x02 \x01(\x05R\tpartition\"V\n" +
 	"\x1eFetchPartitionMetadataResponse\x124\n" +
-	"\bmetadata\x18\x01 \x01(\v2\x18.proto.PartitionMetadataR\bmetadata\"\x86\x03\n" +
+	"\bmetadata\x18\x01 \x01(\v2\x18.proto.PartitionMetadataR\bmetadata\"\xfa\x02\n" +
 	"\x0ePublishRequest\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\fR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\fR\x05value\x12\x16\n" +
 	"\x06stream\x18\x03 \x01(\tR\x06stream\x12\x1c\n" +
 	"\tpartition\x18\x04 \x01(\x05R\tpartition\x12<\n" +
-	"\aheaders\x18\x05 \x03(\v2\".proto.PublishRequest.HeadersEntryR\aheaders\x12\x1a\n" +
-	"\backInbox\x18\x06 \x01(\tR\backInbox\x12$\n" +
+	"\aheaders\x18\x05 \x03(\v2\".proto.PublishRequest.HeadersEntryR\aheaders\x12$\n" +
 	"\rcorrelationId\x18\a \x01(\tR\rcorrelationId\x12.\n" +
 	"\tackPolicy\x18\b \x01(\x0e2\x10.proto.AckPolicyR\tackPolicy\x12*\n" +
 	"\x0eexpectedOffset\x18\t \x01(\x03B\x020\x01R\x0eexpectedOffset\x1a:\n" +
 	"\fHeadersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\fR\x05value:\x028\x01\"\xf6\x01\n" +
+	"\x05value\x18\x02 \x01(\fR\x05value:\x028\x01J\x04\b\x06\x10\aR\backInbox\"\xf6\x01\n" +
 	"\x11PublishAsyncError\x121\n" +
 	"\x04code\x18\x01 \x01(\x0e2\x1d.proto.PublishAsyncError.CodeR\x04code\x12\x18\n" +
 	"\amessage\x18\x02 \x01(\tR\amessage\"\x93\x01\n" +
@@ -3852,21 +3619,7 @@ const file_api_proto_rawDesc = "" +
 	"\n" +
 	"asyncError\x18\x02 \x01(\v2\x18.proto.PublishAsyncErrorR\n" +
 	"asyncError\x12$\n" +
-	"\rcorrelationId\x18\x03 \x01(\tR\rcorrelationId\"\xd0\x02\n" +
-	"\x17PublishToSubjectRequest\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\fR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\fR\x05value\x12\x18\n" +
-	"\asubject\x18\x03 \x01(\tR\asubject\x12E\n" +
-	"\aheaders\x18\x04 \x03(\v2+.proto.PublishToSubjectRequest.HeadersEntryR\aheaders\x12\x1a\n" +
-	"\backInbox\x18\x05 \x01(\tR\backInbox\x12$\n" +
-	"\rcorrelationId\x18\x06 \x01(\tR\rcorrelationId\x12.\n" +
-	"\tackPolicy\x18\a \x01(\x0e2\x10.proto.AckPolicyR\tackPolicy\x1a:\n" +
-	"\fHeadersEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\fR\x05value:\x028\x01\"8\n" +
-	"\x18PublishToSubjectResponse\x12\x1c\n" +
-	"\x03ack\x18\x01 \x01(\v2\n" +
-	".proto.AckR\x03ack\"\x80\x01\n" +
+	"\rcorrelationId\x18\x03 \x01(\tR\rcorrelationId\"\x80\x01\n" +
 	"\x10SetCursorRequest\x12\x16\n" +
 	"\x06stream\x18\x01 \x01(\tR\x06stream\x12\x1c\n" +
 	"\tpartition\x18\x02 \x01(\x05R\tpartition\x12\x1a\n" +
@@ -3923,10 +3676,9 @@ const file_api_proto_rawDesc = "" +
 	"\x04host\x18\x02 \x01(\tR\x04host\x12\x12\n" +
 	"\x04port\x18\x03 \x01(\x05R\x04port\x12&\n" +
 	"\x0epartitionCount\x18\x04 \x01(\x05R\x0epartitionCount\x12 \n" +
-	"\vleaderCount\x18\x05 \x01(\x05R\vleaderCount\"\xe8\x02\n" +
+	"\vleaderCount\x18\x05 \x01(\x05R\vleaderCount\"\xdd\x02\n" +
 	"\x0eStreamMetadata\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
-	"\asubject\x18\x02 \x01(\tR\asubject\x121\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x121\n" +
 	"\x05error\x18\x03 \x01(\x0e2\x1b.proto.StreamMetadata.ErrorR\x05error\x12E\n" +
 	"\n" +
 	"partitions\x18\x04 \x03(\v2%.proto.StreamMetadata.PartitionsEntryR\n" +
@@ -3937,7 +3689,7 @@ const file_api_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\v2\x18.proto.PartitionMetadataR\x05value:\x028\x01\"#\n" +
 	"\x05Error\x12\x06\n" +
 	"\x02OK\x10\x00\x12\x12\n" +
-	"\x0eUNKNOWN_STREAM\x10\x01\"\xcb\x01\n" +
+	"\x0eUNKNOWN_STREAM\x10\x01J\x04\b\x02\x10\x03R\asubject\"\xcb\x01\n" +
 	"\x15ConsumerGroupMetadata\x12\x18\n" +
 	"\agroupId\x18\x01 \x01(\tR\agroupId\x128\n" +
 	"\x05error\x18\x02 \x01(\x0e2\".proto.ConsumerGroupMetadata.ErrorR\x05error\x12 \n" +
@@ -3961,45 +3713,37 @@ const file_api_proto_rawDesc = "" +
 	"\x1amessagesReceivedTimestamps\x18\t \x01(\v2\x1f.proto.PartitionEventTimestampsR\x1amessagesReceivedTimestamps\x12I\n" +
 	"\x0fpauseTimestamps\x18\n" +
 	" \x01(\v2\x1f.proto.PartitionEventTimestampsR\x0fpauseTimestamps\x12O\n" +
-	"\x12readonlyTimestamps\x18\v \x01(\v2\x1f.proto.PartitionEventTimestampsR\x12readonlyTimestamps\"\xc8\x03\n" +
+	"\x12readonlyTimestamps\x18\v \x01(\v2\x1f.proto.PartitionEventTimestampsR\x12readonlyTimestamps\"\xf1\x02\n" +
 	"\aMessage\x12\x1a\n" +
 	"\x06offset\x18\x01 \x01(\x03B\x020\x01R\x06offset\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\fR\x03key\x12\x14\n" +
 	"\x05value\x18\x03 \x01(\fR\x05value\x12 \n" +
 	"\ttimestamp\x18\x04 \x01(\x03B\x020\x01R\ttimestamp\x12\x16\n" +
 	"\x06stream\x18\x05 \x01(\tR\x06stream\x12\x1c\n" +
-	"\tpartition\x18\x06 \x01(\x05R\tpartition\x12\x18\n" +
-	"\asubject\x18\a \x01(\tR\asubject\x12\"\n" +
-	"\freplySubject\x18\b \x01(\tR\freplySubject\x125\n" +
-	"\aheaders\x18\t \x03(\v2\x1b.proto.Message.HeadersEntryR\aheaders\x12\x1a\n" +
-	"\backInbox\x18\n" +
-	" \x01(\tR\backInbox\x12$\n" +
-	"\rcorrelationId\x18\v \x01(\tR\rcorrelationId\x12.\n" +
-	"\tackPolicy\x18\f \x01(\x0e2\x10.proto.AckPolicyR\tackPolicy\x1a:\n" +
+	"\tpartition\x18\x06 \x01(\x05R\tpartition\x125\n" +
+	"\aheaders\x18\t \x03(\v2\x1b.proto.Message.HeadersEntryR\aheaders\x1a:\n" +
 	"\fHeadersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\fR\x05value:\x028\x01\"\xda\x03\n" +
+	"\x05value\x18\x02 \x01(\fR\x05value:\x028\x01J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\n" +
+	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rR\asubjectR\freplySubjectR\backInboxR\rcorrelationIdR\tackPolicy\"\xca\x03\n" +
 	"\x03Ack\x12\x16\n" +
-	"\x06stream\x18\x01 \x01(\tR\x06stream\x12*\n" +
-	"\x10partitionSubject\x18\x02 \x01(\tR\x10partitionSubject\x12\x1e\n" +
-	"\n" +
-	"msgSubject\x18\x03 \x01(\tR\n" +
-	"msgSubject\x12\x1a\n" +
-	"\x06offset\x18\x04 \x01(\x03B\x020\x01R\x06offset\x12\x1a\n" +
-	"\backInbox\x18\x05 \x01(\tR\backInbox\x12$\n" +
+	"\x06stream\x18\x01 \x01(\tR\x06stream\x12\x1a\n" +
+	"\x06offset\x18\x04 \x01(\x03B\x020\x01R\x06offset\x12$\n" +
 	"\rcorrelationId\x18\x06 \x01(\tR\rcorrelationId\x12.\n" +
 	"\tackPolicy\x18\a \x01(\x0e2\x10.proto.AckPolicyR\tackPolicy\x122\n" +
 	"\x12receptionTimestamp\x18\b \x01(\x03B\x020\x01R\x12receptionTimestamp\x12,\n" +
 	"\x0fcommitTimestamp\x18\t \x01(\x03B\x020\x01R\x0fcommitTimestamp\x12,\n" +
 	"\backError\x18\n" +
-	" \x01(\x0e2\x10.proto.Ack.ErrorR\backError\"Q\n" +
+	" \x01(\x0e2\x10.proto.Ack.ErrorR\backError\x12\x1c\n" +
+	"\tpartition\x18\v \x01(\x05R\tpartition\"Q\n" +
 	"\x05Error\x12\x06\n" +
 	"\x02OK\x10\x00\x12\v\n" +
 	"\aUNKNOWN\x10\x01\x12\x14\n" +
 	"\x10INCORRECT_OFFSET\x10\x02\x12\r\n" +
 	"\tTOO_LARGE\x10\x03\x12\x0e\n" +
 	"\n" +
-	"ENCRYPTION\x10\x04\"H\n" +
+	"ENCRYPTION\x10\x04J\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x05\x10\x06R\x10partitionSubjectR\n" +
+	"msgSubjectR\backInbox\"H\n" +
 	"\x0eCreateStreamOp\x12\x16\n" +
 	"\x06stream\x18\x01 \x01(\tR\x06stream\x12\x1e\n" +
 	"\n" +
@@ -4071,8 +3815,7 @@ const file_api_proto_rawDesc = "" +
 	"\rRESUME_STREAM\x10\x03\x12\x17\n" +
 	"\x13SET_STREAM_READONLY\x10\x04\x12\x17\n" +
 	"\x13JOIN_CONSUMER_GROUP\x10\x05\x12\x18\n" +
-	"\x14LEAVE_CONSUMER_GROUP\x10\x062\xc6\n" +
-	"\n" +
+	"\x14LEAVE_CONSUMER_GROUP\x10\x062\xef\t\n" +
 	"\x03API\x12I\n" +
 	"\fCreateStream\x12\x1a.proto.CreateStreamRequest\x1a\x1b.proto.CreateStreamResponse\"\x00\x12I\n" +
 	"\fDeleteStream\x12\x1a.proto.DeleteStreamRequest\x1a\x1b.proto.DeleteStreamResponse\"\x00\x12F\n" +
@@ -4082,15 +3825,14 @@ const file_api_proto_rawDesc = "" +
 	"\rFetchMetadata\x12\x1b.proto.FetchMetadataRequest\x1a\x1c.proto.FetchMetadataResponse\"\x00\x12g\n" +
 	"\x16FetchPartitionMetadata\x12$.proto.FetchPartitionMetadataRequest\x1a%.proto.FetchPartitionMetadataResponse\"\x00\x12:\n" +
 	"\aPublish\x12\x15.proto.PublishRequest\x1a\x16.proto.PublishResponse\"\x00\x12C\n" +
-	"\fPublishAsync\x12\x15.proto.PublishRequest\x1a\x16.proto.PublishResponse\"\x00(\x010\x01\x12U\n" +
-	"\x10PublishToSubject\x12\x1e.proto.PublishToSubjectRequest\x1a\x1f.proto.PublishToSubjectResponse\"\x00\x12@\n" +
+	"\fPublishAsync\x12\x15.proto.PublishRequest\x1a\x16.proto.PublishResponse\"\x00(\x010\x01\x12@\n" +
 	"\tSetCursor\x12\x17.proto.SetCursorRequest\x1a\x18.proto.SetCursorResponse\"\x00\x12F\n" +
 	"\vFetchCursor\x12\x19.proto.FetchCursorRequest\x1a\x1a.proto.FetchCursorResponse\"\x00\x12X\n" +
 	"\x11JoinConsumerGroup\x12\x1f.proto.JoinConsumerGroupRequest\x1a .proto.JoinConsumerGroupResponse\"\x00\x12[\n" +
 	"\x12LeaveConsumerGroup\x12 .proto.LeaveConsumerGroupRequest\x1a!.proto.LeaveConsumerGroupResponse\"\x00\x12|\n" +
 	"\x1dFetchConsumerGroupAssignments\x12+.proto.FetchConsumerGroupAssignmentsRequest\x1a,.proto.FetchConsumerGroupAssignmentsResponse\"\x00\x12\x7f\n" +
 	"\x1eReportConsumerGroupCoordinator\x12,.proto.ReportConsumerGroupCoordinatorRequest\x1a-.proto.ReportConsumerGroupCoordinatorResponse\"\x00BJ\n" +
-	"\x13io.liftbridge.protoZ3github.com/liftbridge-io/liftbridge-api/v2/go;protob\x06proto3"
+	"\x13io.liftbridge.protoZ3github.com/liftbridge-io/liftbridge-api/v3/go;protob\x06proto3"
 
 var (
 	file_api_proto_rawDescOnce sync.Once
@@ -4105,7 +3847,7 @@ func file_api_proto_rawDescGZIP() []byte {
 }
 
 var file_api_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
-var file_api_proto_msgTypes = make([]protoimpl.MessageInfo, 54)
+var file_api_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
 var file_api_proto_goTypes = []any{
 	(StartPosition)(0),                             // 0: proto.StartPosition
 	(StopPosition)(0),                              // 1: proto.StopPosition
@@ -4135,40 +3877,37 @@ var file_api_proto_goTypes = []any{
 	(*PublishRequest)(nil),                         // 25: proto.PublishRequest
 	(*PublishAsyncError)(nil),                      // 26: proto.PublishAsyncError
 	(*PublishResponse)(nil),                        // 27: proto.PublishResponse
-	(*PublishToSubjectRequest)(nil),                // 28: proto.PublishToSubjectRequest
-	(*PublishToSubjectResponse)(nil),               // 29: proto.PublishToSubjectResponse
-	(*SetCursorRequest)(nil),                       // 30: proto.SetCursorRequest
-	(*SetCursorResponse)(nil),                      // 31: proto.SetCursorResponse
-	(*FetchCursorRequest)(nil),                     // 32: proto.FetchCursorRequest
-	(*FetchCursorResponse)(nil),                    // 33: proto.FetchCursorResponse
-	(*JoinConsumerGroupRequest)(nil),               // 34: proto.JoinConsumerGroupRequest
-	(*JoinConsumerGroupResponse)(nil),              // 35: proto.JoinConsumerGroupResponse
-	(*LeaveConsumerGroupRequest)(nil),              // 36: proto.LeaveConsumerGroupRequest
-	(*LeaveConsumerGroupResponse)(nil),             // 37: proto.LeaveConsumerGroupResponse
-	(*FetchConsumerGroupAssignmentsRequest)(nil),   // 38: proto.FetchConsumerGroupAssignmentsRequest
-	(*PartitionAssignment)(nil),                    // 39: proto.PartitionAssignment
-	(*FetchConsumerGroupAssignmentsResponse)(nil),  // 40: proto.FetchConsumerGroupAssignmentsResponse
-	(*ReportConsumerGroupCoordinatorRequest)(nil),  // 41: proto.ReportConsumerGroupCoordinatorRequest
-	(*ReportConsumerGroupCoordinatorResponse)(nil), // 42: proto.ReportConsumerGroupCoordinatorResponse
-	(*Broker)(nil),                                 // 43: proto.Broker
-	(*StreamMetadata)(nil),                         // 44: proto.StreamMetadata
-	(*ConsumerGroupMetadata)(nil),                  // 45: proto.ConsumerGroupMetadata
-	(*PartitionEventTimestamps)(nil),               // 46: proto.PartitionEventTimestamps
-	(*PartitionMetadata)(nil),                      // 47: proto.PartitionMetadata
-	(*Message)(nil),                                // 48: proto.Message
-	(*Ack)(nil),                                    // 49: proto.Ack
-	(*CreateStreamOp)(nil),                         // 50: proto.CreateStreamOp
-	(*DeleteStreamOp)(nil),                         // 51: proto.DeleteStreamOp
-	(*PauseStreamOp)(nil),                          // 52: proto.PauseStreamOp
-	(*ResumeStreamOp)(nil),                         // 53: proto.ResumeStreamOp
-	(*SetStreamReadonlyOp)(nil),                    // 54: proto.SetStreamReadonlyOp
-	(*JoinConsumerGroupOp)(nil),                    // 55: proto.JoinConsumerGroupOp
-	(*LeaveConsumerGroupOp)(nil),                   // 56: proto.LeaveConsumerGroupOp
-	(*ActivityStreamEvent)(nil),                    // 57: proto.ActivityStreamEvent
-	nil,                                            // 58: proto.PublishRequest.HeadersEntry
-	nil,                                            // 59: proto.PublishToSubjectRequest.HeadersEntry
-	nil,                                            // 60: proto.StreamMetadata.PartitionsEntry
-	nil,                                            // 61: proto.Message.HeadersEntry
+	(*SetCursorRequest)(nil),                       // 28: proto.SetCursorRequest
+	(*SetCursorResponse)(nil),                      // 29: proto.SetCursorResponse
+	(*FetchCursorRequest)(nil),                     // 30: proto.FetchCursorRequest
+	(*FetchCursorResponse)(nil),                    // 31: proto.FetchCursorResponse
+	(*JoinConsumerGroupRequest)(nil),               // 32: proto.JoinConsumerGroupRequest
+	(*JoinConsumerGroupResponse)(nil),              // 33: proto.JoinConsumerGroupResponse
+	(*LeaveConsumerGroupRequest)(nil),              // 34: proto.LeaveConsumerGroupRequest
+	(*LeaveConsumerGroupResponse)(nil),             // 35: proto.LeaveConsumerGroupResponse
+	(*FetchConsumerGroupAssignmentsRequest)(nil),   // 36: proto.FetchConsumerGroupAssignmentsRequest
+	(*PartitionAssignment)(nil),                    // 37: proto.PartitionAssignment
+	(*FetchConsumerGroupAssignmentsResponse)(nil),  // 38: proto.FetchConsumerGroupAssignmentsResponse
+	(*ReportConsumerGroupCoordinatorRequest)(nil),  // 39: proto.ReportConsumerGroupCoordinatorRequest
+	(*ReportConsumerGroupCoordinatorResponse)(nil), // 40: proto.ReportConsumerGroupCoordinatorResponse
+	(*Broker)(nil),                                 // 41: proto.Broker
+	(*StreamMetadata)(nil),                         // 42: proto.StreamMetadata
+	(*ConsumerGroupMetadata)(nil),                  // 43: proto.ConsumerGroupMetadata
+	(*PartitionEventTimestamps)(nil),               // 44: proto.PartitionEventTimestamps
+	(*PartitionMetadata)(nil),                      // 45: proto.PartitionMetadata
+	(*Message)(nil),                                // 46: proto.Message
+	(*Ack)(nil),                                    // 47: proto.Ack
+	(*CreateStreamOp)(nil),                         // 48: proto.CreateStreamOp
+	(*DeleteStreamOp)(nil),                         // 49: proto.DeleteStreamOp
+	(*PauseStreamOp)(nil),                          // 50: proto.PauseStreamOp
+	(*ResumeStreamOp)(nil),                         // 51: proto.ResumeStreamOp
+	(*SetStreamReadonlyOp)(nil),                    // 52: proto.SetStreamReadonlyOp
+	(*JoinConsumerGroupOp)(nil),                    // 53: proto.JoinConsumerGroupOp
+	(*LeaveConsumerGroupOp)(nil),                   // 54: proto.LeaveConsumerGroupOp
+	(*ActivityStreamEvent)(nil),                    // 55: proto.ActivityStreamEvent
+	nil,                                            // 56: proto.PublishRequest.HeadersEntry
+	nil,                                            // 57: proto.StreamMetadata.PartitionsEntry
+	nil,                                            // 58: proto.Message.HeadersEntry
 }
 var file_api_proto_depIdxs = []int32{
 	8,  // 0: proto.CreateStreamRequest.retentionMaxBytes:type_name -> proto.NullableInt64
@@ -4187,75 +3926,69 @@ var file_api_proto_depIdxs = []int32{
 	0,  // 13: proto.SubscribeRequest.startPosition:type_name -> proto.StartPosition
 	1,  // 14: proto.SubscribeRequest.stopPosition:type_name -> proto.StopPosition
 	19, // 15: proto.SubscribeRequest.consumer:type_name -> proto.Consumer
-	43, // 16: proto.FetchMetadataResponse.brokers:type_name -> proto.Broker
-	44, // 17: proto.FetchMetadataResponse.streamMetadata:type_name -> proto.StreamMetadata
-	45, // 18: proto.FetchMetadataResponse.groupMetadata:type_name -> proto.ConsumerGroupMetadata
-	47, // 19: proto.FetchPartitionMetadataResponse.metadata:type_name -> proto.PartitionMetadata
-	58, // 20: proto.PublishRequest.headers:type_name -> proto.PublishRequest.HeadersEntry
+	41, // 16: proto.FetchMetadataResponse.brokers:type_name -> proto.Broker
+	42, // 17: proto.FetchMetadataResponse.streamMetadata:type_name -> proto.StreamMetadata
+	43, // 18: proto.FetchMetadataResponse.groupMetadata:type_name -> proto.ConsumerGroupMetadata
+	45, // 19: proto.FetchPartitionMetadataResponse.metadata:type_name -> proto.PartitionMetadata
+	56, // 20: proto.PublishRequest.headers:type_name -> proto.PublishRequest.HeadersEntry
 	2,  // 21: proto.PublishRequest.ackPolicy:type_name -> proto.AckPolicy
 	4,  // 22: proto.PublishAsyncError.code:type_name -> proto.PublishAsyncError.Code
-	49, // 23: proto.PublishResponse.ack:type_name -> proto.Ack
+	47, // 23: proto.PublishResponse.ack:type_name -> proto.Ack
 	26, // 24: proto.PublishResponse.asyncError:type_name -> proto.PublishAsyncError
-	59, // 25: proto.PublishToSubjectRequest.headers:type_name -> proto.PublishToSubjectRequest.HeadersEntry
-	2,  // 26: proto.PublishToSubjectRequest.ackPolicy:type_name -> proto.AckPolicy
-	49, // 27: proto.PublishToSubjectResponse.ack:type_name -> proto.Ack
-	39, // 28: proto.FetchConsumerGroupAssignmentsResponse.assignments:type_name -> proto.PartitionAssignment
-	5,  // 29: proto.StreamMetadata.error:type_name -> proto.StreamMetadata.Error
-	60, // 30: proto.StreamMetadata.partitions:type_name -> proto.StreamMetadata.PartitionsEntry
-	6,  // 31: proto.ConsumerGroupMetadata.error:type_name -> proto.ConsumerGroupMetadata.Error
-	46, // 32: proto.PartitionMetadata.messagesReceivedTimestamps:type_name -> proto.PartitionEventTimestamps
-	46, // 33: proto.PartitionMetadata.pauseTimestamps:type_name -> proto.PartitionEventTimestamps
-	46, // 34: proto.PartitionMetadata.readonlyTimestamps:type_name -> proto.PartitionEventTimestamps
-	61, // 35: proto.Message.headers:type_name -> proto.Message.HeadersEntry
-	2,  // 36: proto.Message.ackPolicy:type_name -> proto.AckPolicy
-	2,  // 37: proto.Ack.ackPolicy:type_name -> proto.AckPolicy
-	7,  // 38: proto.Ack.ackError:type_name -> proto.Ack.Error
-	3,  // 39: proto.ActivityStreamEvent.op:type_name -> proto.ActivityStreamOp
-	50, // 40: proto.ActivityStreamEvent.createStreamOp:type_name -> proto.CreateStreamOp
-	51, // 41: proto.ActivityStreamEvent.deleteStreamOp:type_name -> proto.DeleteStreamOp
-	52, // 42: proto.ActivityStreamEvent.pauseStreamOp:type_name -> proto.PauseStreamOp
-	53, // 43: proto.ActivityStreamEvent.resumeStreamOp:type_name -> proto.ResumeStreamOp
-	54, // 44: proto.ActivityStreamEvent.setStreamReadonlyOp:type_name -> proto.SetStreamReadonlyOp
-	55, // 45: proto.ActivityStreamEvent.joinConsumerGroupOp:type_name -> proto.JoinConsumerGroupOp
-	56, // 46: proto.ActivityStreamEvent.leaveConsumerGroupOp:type_name -> proto.LeaveConsumerGroupOp
-	47, // 47: proto.StreamMetadata.PartitionsEntry.value:type_name -> proto.PartitionMetadata
-	11, // 48: proto.API.CreateStream:input_type -> proto.CreateStreamRequest
-	13, // 49: proto.API.DeleteStream:input_type -> proto.DeleteStreamRequest
-	15, // 50: proto.API.PauseStream:input_type -> proto.PauseStreamRequest
-	17, // 51: proto.API.SetStreamReadonly:input_type -> proto.SetStreamReadonlyRequest
-	20, // 52: proto.API.Subscribe:input_type -> proto.SubscribeRequest
-	21, // 53: proto.API.FetchMetadata:input_type -> proto.FetchMetadataRequest
-	23, // 54: proto.API.FetchPartitionMetadata:input_type -> proto.FetchPartitionMetadataRequest
-	25, // 55: proto.API.Publish:input_type -> proto.PublishRequest
-	25, // 56: proto.API.PublishAsync:input_type -> proto.PublishRequest
-	28, // 57: proto.API.PublishToSubject:input_type -> proto.PublishToSubjectRequest
-	30, // 58: proto.API.SetCursor:input_type -> proto.SetCursorRequest
-	32, // 59: proto.API.FetchCursor:input_type -> proto.FetchCursorRequest
-	34, // 60: proto.API.JoinConsumerGroup:input_type -> proto.JoinConsumerGroupRequest
-	36, // 61: proto.API.LeaveConsumerGroup:input_type -> proto.LeaveConsumerGroupRequest
-	38, // 62: proto.API.FetchConsumerGroupAssignments:input_type -> proto.FetchConsumerGroupAssignmentsRequest
-	41, // 63: proto.API.ReportConsumerGroupCoordinator:input_type -> proto.ReportConsumerGroupCoordinatorRequest
-	12, // 64: proto.API.CreateStream:output_type -> proto.CreateStreamResponse
-	14, // 65: proto.API.DeleteStream:output_type -> proto.DeleteStreamResponse
-	16, // 66: proto.API.PauseStream:output_type -> proto.PauseStreamResponse
-	18, // 67: proto.API.SetStreamReadonly:output_type -> proto.SetStreamReadonlyResponse
-	48, // 68: proto.API.Subscribe:output_type -> proto.Message
-	22, // 69: proto.API.FetchMetadata:output_type -> proto.FetchMetadataResponse
-	24, // 70: proto.API.FetchPartitionMetadata:output_type -> proto.FetchPartitionMetadataResponse
-	27, // 71: proto.API.Publish:output_type -> proto.PublishResponse
-	27, // 72: proto.API.PublishAsync:output_type -> proto.PublishResponse
-	29, // 73: proto.API.PublishToSubject:output_type -> proto.PublishToSubjectResponse
-	31, // 74: proto.API.SetCursor:output_type -> proto.SetCursorResponse
-	33, // 75: proto.API.FetchCursor:output_type -> proto.FetchCursorResponse
-	35, // 76: proto.API.JoinConsumerGroup:output_type -> proto.JoinConsumerGroupResponse
-	37, // 77: proto.API.LeaveConsumerGroup:output_type -> proto.LeaveConsumerGroupResponse
-	40, // 78: proto.API.FetchConsumerGroupAssignments:output_type -> proto.FetchConsumerGroupAssignmentsResponse
-	42, // 79: proto.API.ReportConsumerGroupCoordinator:output_type -> proto.ReportConsumerGroupCoordinatorResponse
-	64, // [64:80] is the sub-list for method output_type
-	48, // [48:64] is the sub-list for method input_type
-	48, // [48:48] is the sub-list for extension type_name
-	48, // [48:48] is the sub-list for extension extendee
-	0,  // [0:48] is the sub-list for field type_name
+	37, // 25: proto.FetchConsumerGroupAssignmentsResponse.assignments:type_name -> proto.PartitionAssignment
+	5,  // 26: proto.StreamMetadata.error:type_name -> proto.StreamMetadata.Error
+	57, // 27: proto.StreamMetadata.partitions:type_name -> proto.StreamMetadata.PartitionsEntry
+	6,  // 28: proto.ConsumerGroupMetadata.error:type_name -> proto.ConsumerGroupMetadata.Error
+	44, // 29: proto.PartitionMetadata.messagesReceivedTimestamps:type_name -> proto.PartitionEventTimestamps
+	44, // 30: proto.PartitionMetadata.pauseTimestamps:type_name -> proto.PartitionEventTimestamps
+	44, // 31: proto.PartitionMetadata.readonlyTimestamps:type_name -> proto.PartitionEventTimestamps
+	58, // 32: proto.Message.headers:type_name -> proto.Message.HeadersEntry
+	2,  // 33: proto.Ack.ackPolicy:type_name -> proto.AckPolicy
+	7,  // 34: proto.Ack.ackError:type_name -> proto.Ack.Error
+	3,  // 35: proto.ActivityStreamEvent.op:type_name -> proto.ActivityStreamOp
+	48, // 36: proto.ActivityStreamEvent.createStreamOp:type_name -> proto.CreateStreamOp
+	49, // 37: proto.ActivityStreamEvent.deleteStreamOp:type_name -> proto.DeleteStreamOp
+	50, // 38: proto.ActivityStreamEvent.pauseStreamOp:type_name -> proto.PauseStreamOp
+	51, // 39: proto.ActivityStreamEvent.resumeStreamOp:type_name -> proto.ResumeStreamOp
+	52, // 40: proto.ActivityStreamEvent.setStreamReadonlyOp:type_name -> proto.SetStreamReadonlyOp
+	53, // 41: proto.ActivityStreamEvent.joinConsumerGroupOp:type_name -> proto.JoinConsumerGroupOp
+	54, // 42: proto.ActivityStreamEvent.leaveConsumerGroupOp:type_name -> proto.LeaveConsumerGroupOp
+	45, // 43: proto.StreamMetadata.PartitionsEntry.value:type_name -> proto.PartitionMetadata
+	11, // 44: proto.API.CreateStream:input_type -> proto.CreateStreamRequest
+	13, // 45: proto.API.DeleteStream:input_type -> proto.DeleteStreamRequest
+	15, // 46: proto.API.PauseStream:input_type -> proto.PauseStreamRequest
+	17, // 47: proto.API.SetStreamReadonly:input_type -> proto.SetStreamReadonlyRequest
+	20, // 48: proto.API.Subscribe:input_type -> proto.SubscribeRequest
+	21, // 49: proto.API.FetchMetadata:input_type -> proto.FetchMetadataRequest
+	23, // 50: proto.API.FetchPartitionMetadata:input_type -> proto.FetchPartitionMetadataRequest
+	25, // 51: proto.API.Publish:input_type -> proto.PublishRequest
+	25, // 52: proto.API.PublishAsync:input_type -> proto.PublishRequest
+	28, // 53: proto.API.SetCursor:input_type -> proto.SetCursorRequest
+	30, // 54: proto.API.FetchCursor:input_type -> proto.FetchCursorRequest
+	32, // 55: proto.API.JoinConsumerGroup:input_type -> proto.JoinConsumerGroupRequest
+	34, // 56: proto.API.LeaveConsumerGroup:input_type -> proto.LeaveConsumerGroupRequest
+	36, // 57: proto.API.FetchConsumerGroupAssignments:input_type -> proto.FetchConsumerGroupAssignmentsRequest
+	39, // 58: proto.API.ReportConsumerGroupCoordinator:input_type -> proto.ReportConsumerGroupCoordinatorRequest
+	12, // 59: proto.API.CreateStream:output_type -> proto.CreateStreamResponse
+	14, // 60: proto.API.DeleteStream:output_type -> proto.DeleteStreamResponse
+	16, // 61: proto.API.PauseStream:output_type -> proto.PauseStreamResponse
+	18, // 62: proto.API.SetStreamReadonly:output_type -> proto.SetStreamReadonlyResponse
+	46, // 63: proto.API.Subscribe:output_type -> proto.Message
+	22, // 64: proto.API.FetchMetadata:output_type -> proto.FetchMetadataResponse
+	24, // 65: proto.API.FetchPartitionMetadata:output_type -> proto.FetchPartitionMetadataResponse
+	27, // 66: proto.API.Publish:output_type -> proto.PublishResponse
+	27, // 67: proto.API.PublishAsync:output_type -> proto.PublishResponse
+	29, // 68: proto.API.SetCursor:output_type -> proto.SetCursorResponse
+	31, // 69: proto.API.FetchCursor:output_type -> proto.FetchCursorResponse
+	33, // 70: proto.API.JoinConsumerGroup:output_type -> proto.JoinConsumerGroupResponse
+	35, // 71: proto.API.LeaveConsumerGroup:output_type -> proto.LeaveConsumerGroupResponse
+	38, // 72: proto.API.FetchConsumerGroupAssignments:output_type -> proto.FetchConsumerGroupAssignmentsResponse
+	40, // 73: proto.API.ReportConsumerGroupCoordinator:output_type -> proto.ReportConsumerGroupCoordinatorResponse
+	59, // [59:74] is the sub-list for method output_type
+	44, // [44:59] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_init() }
@@ -4269,7 +4002,7 @@ func file_api_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_rawDesc), len(file_api_proto_rawDesc)),
 			NumEnums:      8,
-			NumMessages:   54,
+			NumMessages:   51,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

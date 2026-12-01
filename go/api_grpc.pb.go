@@ -28,7 +28,6 @@ const (
 	API_FetchPartitionMetadata_FullMethodName         = "/proto.API/FetchPartitionMetadata"
 	API_Publish_FullMethodName                        = "/proto.API/Publish"
 	API_PublishAsync_FullMethodName                   = "/proto.API/PublishAsync"
-	API_PublishToSubject_FullMethodName               = "/proto.API/PublishToSubject"
 	API_SetCursor_FullMethodName                      = "/proto.API/SetCursor"
 	API_FetchCursor_FullMethodName                    = "/proto.API/FetchCursor"
 	API_JoinConsumerGroup_FullMethodName              = "/proto.API/JoinConsumerGroup"
@@ -43,9 +42,8 @@ const (
 //
 // API is the main Liftbridge server interface clients interact with.
 type APIClient interface {
-	// CreateStream creates a new stream attached to a NATS subject. It returns
-	// an AlreadyExists status code if a stream with the given subject and name
-	// already exists.
+	// CreateStream creates a new stream. It returns an AlreadyExists status
+	// code if a stream with the given name already exists.
 	CreateStream(ctx context.Context, in *CreateStreamRequest, opts ...grpc.CallOption) (*CreateStreamResponse, error)
 	// DeleteStream deletes a stream.
 	DeleteStream(ctx context.Context, in *DeleteStreamRequest, opts ...grpc.CallOption) (*DeleteStreamResponse, error)
@@ -76,11 +74,6 @@ type APIClient interface {
 	// pipelined fashion. This returns a stream which will yield
 	// PublishResponses for messages whose AckPolicy is not NONE.
 	PublishAsync(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[PublishRequest, PublishResponse], error)
-	// Publish a Liftbridge message to a NATS subject. If the AckPolicy is not NONE and a
-	// deadline is provided, this will synchronously block until the first ack
-	// is received. If an ack is not received in time, a DeadlineExceeded
-	// status code is returned.
-	PublishToSubject(ctx context.Context, in *PublishToSubjectRequest, opts ...grpc.CallOption) (*PublishToSubjectResponse, error)
 	// SetCursor stores a cursor position for a particular stream partition
 	// which is uniquely identified by an opaque string.
 	//
@@ -229,16 +222,6 @@ func (c *aPIClient) PublishAsync(ctx context.Context, opts ...grpc.CallOption) (
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type API_PublishAsyncClient = grpc.BidiStreamingClient[PublishRequest, PublishResponse]
 
-func (c *aPIClient) PublishToSubject(ctx context.Context, in *PublishToSubjectRequest, opts ...grpc.CallOption) (*PublishToSubjectResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(PublishToSubjectResponse)
-	err := c.cc.Invoke(ctx, API_PublishToSubject_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *aPIClient) SetCursor(ctx context.Context, in *SetCursorRequest, opts ...grpc.CallOption) (*SetCursorResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SetCursorResponse)
@@ -305,9 +288,8 @@ func (c *aPIClient) ReportConsumerGroupCoordinator(ctx context.Context, in *Repo
 //
 // API is the main Liftbridge server interface clients interact with.
 type APIServer interface {
-	// CreateStream creates a new stream attached to a NATS subject. It returns
-	// an AlreadyExists status code if a stream with the given subject and name
-	// already exists.
+	// CreateStream creates a new stream. It returns an AlreadyExists status
+	// code if a stream with the given name already exists.
 	CreateStream(context.Context, *CreateStreamRequest) (*CreateStreamResponse, error)
 	// DeleteStream deletes a stream.
 	DeleteStream(context.Context, *DeleteStreamRequest) (*DeleteStreamResponse, error)
@@ -338,11 +320,6 @@ type APIServer interface {
 	// pipelined fashion. This returns a stream which will yield
 	// PublishResponses for messages whose AckPolicy is not NONE.
 	PublishAsync(grpc.BidiStreamingServer[PublishRequest, PublishResponse]) error
-	// Publish a Liftbridge message to a NATS subject. If the AckPolicy is not NONE and a
-	// deadline is provided, this will synchronously block until the first ack
-	// is received. If an ack is not received in time, a DeadlineExceeded
-	// status code is returned.
-	PublishToSubject(context.Context, *PublishToSubjectRequest) (*PublishToSubjectResponse, error)
 	// SetCursor stores a cursor position for a particular stream partition
 	// which is uniquely identified by an opaque string.
 	//
@@ -415,9 +392,6 @@ func (UnimplementedAPIServer) Publish(context.Context, *PublishRequest) (*Publis
 }
 func (UnimplementedAPIServer) PublishAsync(grpc.BidiStreamingServer[PublishRequest, PublishResponse]) error {
 	return status.Error(codes.Unimplemented, "method PublishAsync not implemented")
-}
-func (UnimplementedAPIServer) PublishToSubject(context.Context, *PublishToSubjectRequest) (*PublishToSubjectResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method PublishToSubject not implemented")
 }
 func (UnimplementedAPIServer) SetCursor(context.Context, *SetCursorRequest) (*SetCursorResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetCursor not implemented")
@@ -602,24 +576,6 @@ func _API_PublishAsync_Handler(srv interface{}, stream grpc.ServerStream) error 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type API_PublishAsyncServer = grpc.BidiStreamingServer[PublishRequest, PublishResponse]
 
-func _API_PublishToSubject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(PublishToSubjectRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(APIServer).PublishToSubject(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: API_PublishToSubject_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(APIServer).PublishToSubject(ctx, req.(*PublishToSubjectRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _API_SetCursor_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SetCursorRequest)
 	if err := dec(in); err != nil {
@@ -762,10 +718,6 @@ var API_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Publish",
 			Handler:    _API_Publish_Handler,
-		},
-		{
-			MethodName: "PublishToSubject",
-			Handler:    _API_PublishToSubject_Handler,
 		},
 		{
 			MethodName: "SetCursor",
