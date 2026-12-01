@@ -13,7 +13,8 @@ lint:
     - RPC_RESPONSE_STANDARD_NAME
     - SERVICE_SUFFIX
 breaking:
+  # Wire compatibility: v2 clients must keep working against a v3 server.
+  # Source-level breaks (removed RPCs and fields, the Go module path) are
+  # allowed in a major version.
   use:
-    - FILE
-  except:
-    - FILE_SAME_GO_PACKAGE
+    - WIRE
