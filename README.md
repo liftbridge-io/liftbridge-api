@@ -4,6 +4,16 @@ This repository contains the public API definitions for
 [Liftbridge](https://github.com/liftbridge-io/liftbridge). It is primarily
 intended for Liftbridge client developers.
 
+> **Moved.** From API v3 on, the API lives in the Liftbridge repository:
+> [`api/api.proto`](https://github.com/liftbridge-io/liftbridge/blob/master/api/api.proto),
+> with the generated Go code in the Go client module
+> ([`github.com/liftbridge-io/liftbridge/client/v3/api`](https://github.com/liftbridge-io/liftbridge/tree/master/client/api))
+> and the generated Python code in `api/py`. The v3 files here are kept for
+> reference and won't be updated; `github.com/liftbridge-io/liftbridge-api/v3`
+> was never tagged and is deprecated. v2 stays on the
+> [`release-v2`](https://github.com/liftbridge-io/liftbridge-api/tree/release-v2)
+> branch.
+
 ## Maintenance
 
 This project is maintained by [Basekick Labs](https://github.com/Basekick-Labs), creators of [Arc](https://github.com/Basekick-Labs/arc).
@@ -11,16 +21,12 @@ This project is maintained by [Basekick Labs](https://github.com/Basekick-Labs),
 ## Installation
 
 ```go
-go get github.com/liftbridge-io/liftbridge-api/v3@master
+go get github.com/liftbridge-io/liftbridge/client/v3@master
 ```
 
 ```go
-import proto "github.com/liftbridge-io/liftbridge-api/v3/go"
+import proto "github.com/liftbridge-io/liftbridge/client/v3/api"
 ```
-
-v3 isn't tagged yet; it will be with the next Liftbridge release. v2 lives on
-the [`release-v2`](https://github.com/liftbridge-io/liftbridge-api/tree/release-v2)
-branch.
 
 ## gRPC API
 

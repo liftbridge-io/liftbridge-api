@@ -1,3 +1,6 @@
+// Deprecated: moved to github.com/liftbridge-io/liftbridge/client/v3/api (the
+// generated Go code; api.proto is in the api directory of the Liftbridge
+// repository). This module was never tagged.
 module github.com/liftbridge-io/liftbridge-api/v3
 
 go 1.25.3
